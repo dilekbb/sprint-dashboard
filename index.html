@@ -112,6 +112,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:1
         <button class="year-tab active" id="tab-yazilim" onclick="switchTab('yazilim')">Yazılım</button>
         <button class="year-tab" id="tab-test" onclick="switchTab('test')">Test</button>
         <button class="year-tab" id="tab-analiz" onclick="switchTab('analiz')">Analiz</button>
+        <button class="year-tab" id="tab-akis" onclick="switchTab('akis')">Akış</button>
       </div>
     </div>
   </div>
@@ -139,6 +140,17 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:1
       </div>
     </div>
     <div class="main" id="analiz-content"></div>
+  </div>
+
+  <!-- Akış -->
+  <div id="page-akis" style="display:none">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button onclick="switchTab('yazilim')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:12px;padding:0">&#8592; Yazılım</button>
+        <span class="topbar-title" style="margin-left:8px">Akış Metrikleri</span>
+      </div>
+    </div>
+    <div class="main" id="akis-content"></div>
   </div>
 
   <!-- Kişi detay -->
@@ -4494,7 +4506,7 @@ const PERSON_DATA = {
         "link": "https://docs.google.com/spreadsheets/d/1brVC0MKtRK8SP55E94Rw3Xpn_Z01fApo/edit?gid=1678709265#gid=1678709265"
       },
       {
-        "sprint": "19 KASIM-4 ARALIK 2026",
+        "sprint": "19 KASIM-2 ARALIK 2026",
         "items": 13.0,
         "score": 64.68,
         "expected": 100.0,
@@ -5420,7 +5432,7 @@ const PERSON_DATA = {
         "link": "https://docs.google.com/spreadsheets/d/1brVC0MKtRK8SP55E94Rw3Xpn_Z01fApo/edit?gid=1309167043#gid=1309167043"
       },
       {
-        "sprint": "19 KASIM-4 ARALIK 2026",
+        "sprint": "19 KASIM-2 ARALIK 2026",
         "items": 8.0,
         "score": 81.44,
         "expected": 80.0,
@@ -6346,7 +6358,7 @@ const PERSON_DATA = {
         "link": "https://docs.google.com/spreadsheets/d/1brVC0MKtRK8SP55E94Rw3Xpn_Z01fApo/edit?gid=744277439#gid=744277439"
       },
       {
-        "sprint": "19 KASIM-4 ARALIK 2026",
+        "sprint": "19 KASIM-2 ARALIK 2026",
         "items": 9.0,
         "score": 59.68,
         "expected": 70.0,
@@ -7272,7 +7284,7 @@ const PERSON_DATA = {
         "link": "https://docs.google.com/spreadsheets/d/1brVC0MKtRK8SP55E94Rw3Xpn_Z01fApo/edit?gid=1469583701#gid=1469583701"
       },
       {
-        "sprint": "19 KASIM-4 ARALIK 2026",
+        "sprint": "19 KASIM-2 ARALIK 2026",
         "items": 12.0,
         "score": 146.32,
         "expected": 80.0,
@@ -8198,7 +8210,7 @@ const PERSON_DATA = {
         "link": "https://docs.google.com/spreadsheets/d/1brVC0MKtRK8SP55E94Rw3Xpn_Z01fApo/edit?gid=1508604409#gid=1508604409"
       },
       {
-        "sprint": "19 KASIM-4 ARALIK 2026",
+        "sprint": "19 KASIM-2 ARALIK 2026",
         "items": 13.0,
         "score": 85.4,
         "expected": 100.0,
@@ -9038,7 +9050,7 @@ const PERSON_DATA = {
         "link": "https://docs.google.com/spreadsheets/d/1brVC0MKtRK8SP55E94Rw3Xpn_Z01fApo/edit?gid=1114084665#gid=1114084665"
       },
       {
-        "sprint": "19 KASIM-4 ARALIK 2026",
+        "sprint": "19 KASIM-2 ARALIK 2026",
         "items": 18.0,
         "score": 72.96,
         "expected": 80.0,
@@ -10006,6 +10018,25 @@ const TEST_LINKS = {
     "toplam_test": "https://perador.atlassian.net/issues?filter=13181"
   }
 };
+const AKIS_DATA = [
+  {
+    "donem": "19 Kas-2 Ara 2026",
+    "teslim": 76,
+    "hafta1": 44,
+    "hafta2": 32,
+    "bug": 15,
+    "tasarim": 6,
+    "analiz_giren": 90,
+    "yeni_dgn": 115,
+    "yeniden_acilan": 2,
+    "iptal": 59,
+    "eski_kapatilan": 38,
+    "acik_is": 585,
+    "pause": 41,
+    "pause_30": 27,
+    "risk_44": 115
+  }
+];
 </script>
 <script>
 // ── Data (injected by Python) ──
@@ -10070,7 +10101,7 @@ function init() {
 // ── Tab switching ──
 function switchTab(tab) {
   activeTab = tab;
-  ['yazilim','test','analiz'].forEach(t => {
+  ['yazilim','test','analiz','akis'].forEach(t => {
     document.getElementById('tab-'+t).classList.toggle('active', t===tab);
     document.getElementById('page-'+t).style.display = t===tab ? 'block' : 'none';
   });
@@ -10079,6 +10110,172 @@ function switchTab(tab) {
   if (tab==='yazilim') renderDashboard(activeYear);
   else if (tab==='test') { destroyCharts(); renderTest(); }
   else if (tab==='analiz') { destroyCharts(); renderAnaliz(); }
+  else if (tab==='akis') { destroyCharts(); renderAkis(); }
+}
+
+// ── Akış ──
+function renderAkis() {
+  const data = typeof AKIS_DATA !== 'undefined' ? AKIS_DATA : [];
+  const latest = data.length ? data[data.length-1] : null;
+
+  // ── KPI kartları (en son dönem) ──
+  function kpiCard(label, value, unit, color, sub) {
+    const disp = value!=null ? value : '—';
+    return `<div class="chart-card" style="padding:16px 20px">
+      <div class="metric-label2" style="margin-bottom:6px">${label}</div>
+      <div style="font-size:28px;font-weight:700;color:${color};font-family:var(--mono)">${disp}<span style="font-size:14px;font-weight:400;color:var(--muted);margin-left:4px">${unit}</span></div>
+      ${sub?`<div style="font-size:11px;color:var(--muted);margin-top:4px">${sub}</div>`:''}
+    </div>`;
+  }
+
+  let girisCikis = null, girisCikisDurum = '#fbbf24', girisCikisSub = '';
+  if (latest) {
+    const giren = (latest.yeni_dgn||0) + (latest.analiz_giren||0) + (latest.yeniden_acilan||0);
+    const cikan = (latest.teslim||0) + (latest.iptal||0);
+    girisCikis = giren - cikan;
+    girisCikisDurum = girisCikis <= 0 ? '#34d399' : girisCikis <= 20 ? '#fbbf24' : '#f87171';
+    girisCikisSub = `Giren: ${giren} / Çıkan: ${cikan}`;
+  }
+
+  let flowHealth = null, flowColor = '#fbbf24';
+  if (latest && latest.teslim && latest.acik_is) {
+    flowHealth = ((latest.teslim / latest.acik_is) * 100).toFixed(1);
+    flowColor = flowHealth >= 10 ? '#34d399' : flowHealth >= 5 ? '#fbbf24' : '#f87171';
+  }
+
+  let h = `<div style="padding:8px 0 20px">`;
+
+  // Başlık + dönem
+  h += `<div style="margin-bottom:20px">
+    <div style="font-size:13px;color:var(--muted);font-family:var(--mono)">${latest ? latest.donem : 'Veri yok'}</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:2px">${data.length} dönem kaydı</div>
+  </div>`;
+
+  // KPI grid (en son dönem)
+  if (latest) {
+    h += `<div class="section-header"><span class="section-title">Son Dönem Özeti</span></div>`;
+    h += `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">`;
+    h += kpiCard('Teslim Edilen', latest.teslim, 'madde', '#818cf8', `1.Hafta: ${latest.hafta1} / 2.Hafta: ${latest.hafta2}`);
+    h += kpiCard('Açık İş', latest.acik_is, 'madde', latest.acik_is>600?'#f87171':latest.acik_is>400?'#fbbf24':'#34d399', `Pause: ${latest.pause} (30g+: ${latest.pause_30})`);
+    h += kpiCard('Giriş/Çıkış Dengesi', girisCikis!=null?(girisCikis>0?'+':'')+girisCikis:'—', 'madde', girisCikisDurum, girisCikisSub);
+    h += kpiCard('Flow Health', flowHealth, '%', flowColor, 'Teslim / Açık İş');
+    h += `</div>`;
+
+    h += `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px">`;
+    h += kpiCard('Bug', latest.bug, 'madde', '#f87171');
+    h += kpiCard('Yeniden Açılan', latest.yeniden_acilan, 'madde', latest.yeniden_acilan>5?'#f87171':latest.yeniden_acilan>2?'#fbbf24':'#34d399');
+    h += kpiCard('İptal Edilen', latest.iptal, 'madde', '#6b7280');
+    h += kpiCard('Risk Listesi (44g+)', latest.risk_44, 'madde', latest.risk_44>100?'#f87171':latest.risk_44>50?'#fbbf24':'#34d399');
+    h += `</div>`;
+
+    // Giriş detay kartı
+    h += `<div class="section-header"><span class="section-title">İş Girişi Dağılımı</span></div>`;
+    h += `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px">`;
+    h += kpiCard('Analizden Gelen', latest.analiz_giren, 'madde', '#60a5fa');
+    h += kpiCard('Yeni DGN İşi', latest.yeni_dgn, 'madde', '#a78bfa');
+    h += kpiCard('Eski Kapatılan', latest.eski_kapatilan, 'madde', '#34d399', 'Bu dönem kapatılan eski işler');
+    h += `</div>`;
+  }
+
+  // Throughput trend grafiği (tüm dönemler)
+  if (data.length > 0) {
+    h += `<div class="section-header"><span class="section-title">Throughput Trendi</span></div>`;
+    h += `<div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:24px">`;
+    h += `<div class="chart-card"><div class="chart-title">Teslim Edilen Madde (2 Haftada Bir)</div><div style="position:relative;height:200px"><canvas id="akis-throughput"></canvas></div></div>`;
+    h += `<div class="chart-card"><div class="chart-title">Açık İş Trendi</div><div style="position:relative;height:200px"><canvas id="akis-acik"></canvas></div></div>`;
+    h += `</div>`;
+
+    h += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px">`;
+    h += `<div class="chart-card"><div class="chart-title">Giriş / Çıkış Dengesi</div><div style="position:relative;height:180px"><canvas id="akis-denge"></canvas></div></div>`;
+    h += `<div class="chart-card"><div class="chart-title">Bug & Yeniden Açılan</div><div style="position:relative;height:180px"><canvas id="akis-kalite"></canvas></div></div>`;
+    h += `</div>`;
+  }
+
+  // Tablo (tüm dönemler)
+  if (data.length > 0) {
+    h += `<div class="section-header"><span class="section-title">Tüm Dönemler</span></div>`;
+    h += `<div class="chart-card" style="overflow-x:auto;margin-bottom:24px"><table style="width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px">
+      <thead><tr style="border-bottom:1px solid rgba(255,255,255,.1)">
+        <th style="text-align:left;padding:8px 10px;color:var(--muted);white-space:nowrap">Dönem</th>
+        <th style="text-align:right;padding:8px 10px;color:var(--muted)">Teslim</th>
+        <th style="text-align:right;padding:8px 10px;color:var(--muted)">Bug</th>
+        <th style="text-align:right;padding:8px 10px;color:var(--muted)">Y.Açılan</th>
+        <th style="text-align:right;padding:8px 10px;color:var(--muted)">İptal</th>
+        <th style="text-align:right;padding:8px 10px;color:var(--muted)">Açık İş</th>
+        <th style="text-align:right;padding:8px 10px;color:var(--muted)">Pause</th>
+        <th style="text-align:right;padding:8px 10px;color:var(--muted)">Risk 44g+</th>
+        <th style="text-align:right;padding:8px 10px;color:var(--muted)">Flow%</th>
+      </tr></thead><tbody>`;
+    [...data].reverse().forEach((r,i) => {
+      const bg = i===0 ? 'rgba(129,140,248,.06)' : (i%2===0 ? '' : 'rgba(255,255,255,.02)');
+      const giren2 = (r.yeni_dgn||0)+(r.analiz_giren||0)+(r.yeniden_acilan||0);
+      const cikan2 = (r.teslim||0)+(r.iptal||0);
+      const denge = giren2-cikan2;
+      const fp = r.teslim&&r.acik_is ? ((r.teslim/r.acik_is)*100).toFixed(1) : '—';
+      const dengeColor = denge<=0?'#34d399':denge<=20?'#fbbf24':'#f87171';
+      h += `<tr style="background:${bg};border-bottom:1px solid rgba(255,255,255,.04)">
+        <td style="padding:7px 10px;white-space:nowrap;color:var(--fg)">${r.donem}${i===0?' <span style="font-size:9px;background:#818cf8;color:#fff;padding:1px 5px;border-radius:3px;margin-left:4px">SON</span>':''}</td>
+        <td style="text-align:right;padding:7px 10px;color:#818cf8;font-weight:600">${r.teslim??'—'}</td>
+        <td style="text-align:right;padding:7px 10px;color:#f87171">${r.bug??'—'}</td>
+        <td style="text-align:right;padding:7px 10px;color:${(r.yeniden_acilan||0)>5?'#f87171':(r.yeniden_acilan||0)>2?'#fbbf24':'#9ca3af'}">${r.yeniden_acilan??'—'}</td>
+        <td style="text-align:right;padding:7px 10px;color:var(--muted)">${r.iptal??'—'}</td>
+        <td style="text-align:right;padding:7px 10px;color:${(r.acik_is||0)>600?'#f87171':(r.acik_is||0)>400?'#fbbf24':'#34d399'}">${r.acik_is??'—'}</td>
+        <td style="text-align:right;padding:7px 10px;color:var(--muted)">${r.pause??'—'} <span style="color:#6b7280">(${r.pause_30??'—'})</span></td>
+        <td style="text-align:right;padding:7px 10px;color:${(r.risk_44||0)>100?'#f87171':(r.risk_44||0)>50?'#fbbf24':'#34d399'}">${r.risk_44??'—'}</td>
+        <td style="text-align:right;padding:7px 10px;color:${fp==='—'?'var(--muted)':parseFloat(fp)>=10?'#34d399':parseFloat(fp)>=5?'#fbbf24':'#f87171'}">${fp}${fp!=='—'?'%':''}</td>
+      </tr>`;
+    });
+    h += `</tbody></table></div>`;
+  }
+
+  if (data.length === 0) {
+    h += `<div style="text-align:center;padding:60px 0;color:var(--muted)">Henüz akış verisi yok.<br><span style="font-size:12px">IT Raporu'na AKIŞ sayfası eklendiğinde burada görünecek.</span></div>`;
+  }
+
+  h += `</div>`;
+  document.getElementById('akis-content').innerHTML = h;
+
+  if (data.length > 0) {
+    requestAnimationFrame(() => {
+      const labels = data.map(r=>r.donem);
+      const commonOpts = {
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{ticks:{color:'#6b7280',font:{family:'DM Mono',size:9},maxRotation:30},grid:{color:'rgba(255,255,255,.04)'},border:{color:'rgba(255,255,255,.07)'}},
+          y:{ticks:{color:'#6b7280',font:{family:'DM Mono',size:10}},grid:{color:'rgba(255,255,255,.04)'},border:{color:'rgba(255,255,255,.07)'}}
+        }
+      };
+
+      // Throughput
+      const ct = document.getElementById('akis-throughput');
+      if(ct) chartInstances.push(new Chart(ct,{type:'bar',data:{labels,datasets:[{label:'Teslim',data:data.map(r=>r.teslim||0),backgroundColor:'#818cf8',borderRadius:4}]},options:{...commonOpts,plugins:{legend:{display:false}}}}));
+
+      // Açık iş
+      const ca = document.getElementById('akis-acik');
+      if(ca) chartInstances.push(new Chart(ca,{type:'line',data:{labels,datasets:[{label:'Açık İş',data:data.map(r=>r.acik_is||0),borderColor:'#f87171',backgroundColor:'rgba(248,113,113,.12)',fill:true,tension:.3,pointRadius:4,pointBackgroundColor:'#f87171'}]},options:{...commonOpts}}));
+
+      // Giriş/çıkış
+      const cd = document.getElementById('akis-denge');
+      if(cd) {
+        const dOpts = {...commonOpts,plugins:{legend:{display:true,labels:{color:'#9ca3af',font:{family:'DM Mono',size:10}}}}};
+        chartInstances.push(new Chart(cd,{type:'bar',data:{labels,datasets:[
+          {label:'Giren',data:data.map(r=>(r.yeni_dgn||0)+(r.analiz_giren||0)+(r.yeniden_acilan||0)),backgroundColor:'#f87171',borderRadius:4},
+          {label:'Çıkan',data:data.map(r=>(r.teslim||0)+(r.iptal||0)),backgroundColor:'#34d399',borderRadius:4}
+        ]},options:dOpts}));
+      }
+
+      // Kalite
+      const ck = document.getElementById('akis-kalite');
+      if(ck) {
+        const kOpts = {...commonOpts,plugins:{legend:{display:true,labels:{color:'#9ca3af',font:{family:'DM Mono',size:10}}}}};
+        chartInstances.push(new Chart(ck,{type:'line',data:{labels,datasets:[
+          {label:'Bug',data:data.map(r=>r.bug||0),borderColor:'#f87171',backgroundColor:'rgba(248,113,113,.12)',fill:true,tension:.3,pointRadius:4,pointBackgroundColor:'#f87171'},
+          {label:'Yeniden Açılan',data:data.map(r=>r.yeniden_acilan||0),borderColor:'#fbbf24',backgroundColor:'rgba(251,191,36,.08)',fill:true,tension:.3,pointRadius:4,pointBackgroundColor:'#fbbf24'}
+        ]},options:kOpts}));
+      }
+    });
+  }
 }
 
 // ── Helpers ──
